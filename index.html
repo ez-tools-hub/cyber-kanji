@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyberpunk Japanese Name Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:   #030308;
+      --green:   #00ff88;
+      --green-d: #00cc66;
+      --green-g: rgba(0,255,136,.18);
+      --magenta: #ff0099;
+      --mag-g:   rgba(255,0,153,.18);
+      --yellow:  #ffe600;
+      --yel-g:   rgba(255,230,0,.18);
+      --cyan:    #00eeff;
+      --dim:     #334433;
+      --panel:   #080812;
+      --border:  rgba(0,255,136,.2);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--green);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── RAIN CANVAS ── */
+    #rain { position: fixed; inset: 0; z-index: 0; opacity: .18; pointer-events: none; }
+
+    /* ── SCANLINES ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,.12) 3px, rgba(0,0,0,.12) 4px
+      );
+      pointer-events: none; z-index: 1;
+    }
+
+    .page-wrap {
+      position: relative; z-index: 2;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 0 14px 48px;
+    }
+
+    /* ── AD SLOTS ── */
+    .ad-slot {
+      width: 100%; min-height: 80px;
+      border: 1px dashed rgba(0,255,136,.15);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--dim);
+      font-size: 10px; letter-spacing: 2px;
+      background: rgba(0,255,136,.02);
+    }
+    .ad-top { margin: 12px 0 0; }
+    .ad-bottom { margin: 28px 0 0; }
+
+    /* ── HEADER ── */
+    header { text-align: center; padding: 28px 0 20px; }
+
+    .hdr-eye {
+      font-size: 9px; letter-spacing: 5px;
+      color: var(--magenta);
+      text-shadow: 0 0 8px var(--magenta);
+      margin-bottom: 10px;
+      animation: blink 3s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    h1 {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(16px, 5.5vw, 30px);
+      line-height: 1.2;
+      letter-spacing: 2px;
+    }
+    .h1-line1 { color: var(--green); text-shadow: 0 0 18px var(--green), 0 0 40px var(--green-d); }
+    .h1-line2 { color: var(--magenta); text-shadow: 0 0 18px var(--magenta); }
+
+    .hdr-sub {
+      margin-top: 10px;
+      font-size: clamp(11px, 3vw, 13px);
+      color: #445544;
+      letter-spacing: 1px;
+    }
+
+    /* ── PANEL CARD ── */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 22px 20px;
+      margin-top: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .panel::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+    }
+    .panel-corner {
+      position: absolute;
+      width: 12px; height: 12px;
+      border-color: var(--magenta);
+      border-style: solid;
+    }
+    .panel-corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .panel-corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+    .panel-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+    .panel-corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    /* ── INPUT AREA ── */
+    .input-label {
+      font-size: 10px; letter-spacing: 3px;
+      color: var(--green); opacity: .7;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .input-row {
+      display: flex; gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .name-input {
+      flex: 1; min-width: 160px;
+      background: rgba(0,255,136,.04);
+      border: 1px solid var(--green-d);
+      border-radius: 4px;
+      padding: 13px 16px;
+      color: var(--green);
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(14px, 4vw, 18px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      outline: none;
+      caret-color: var(--green);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .name-input::placeholder { color: #1a3322; }
+    .name-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 14px var(--green-g), inset 0 0 8px var(--green-g);
+    }
+
+    .gen-btn {
+      padding: 13px 20px;
+      background: transparent;
+      border: 2px solid var(--magenta);
+      border-radius: 4px;
+      color: var(--magenta);
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(9px, 2.5vw, 11px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+      transition: color .2s, background .2s, box-shadow .2s;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      text-shadow: 0 0 8px var(--magenta);
+      box-shadow: 0 0 12px var(--mag-g);
+    }
+    .gen-btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--magenta);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform .25s ease;
+      z-index: 0;
+    }
+    .gen-btn:hover::before { transform: scaleX(1); }
+    .gen-btn:hover { color: #000; text-shadow: none; box-shadow: 0 0 24px var(--mag-g); }
+    .gen-btn span { position: relative; z-index: 1; }
+    .gen-btn:active { transform: scale(.97); }
+
+    /* ── RESULT ── */
+    .result-wrap {
+      margin-top: 24px;
+      display: none;
+      animation: fadeSlide .4s ease;
+    }
+    .result-wrap.visible { display: block; }
+    @keyframes fadeSlide { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    /* divider */
+    .divider {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .divider-line { flex:1; height:1px; background: var(--border); }
+    .divider-txt {
+      font-size: 9px; letter-spacing: 3px; color: var(--dim);
+    }
+
+    /* the big kanji block */
+    .kanji-block {
+      text-align: center;
+      padding: 28px 16px 22px;
+      background: rgba(0,255,136,.03);
+      border: 1px solid var(--green-d);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .kanji-block::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, rgba(0,255,136,.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .kanji-label {
+      font-size: 9px; letter-spacing: 4px; color: var(--dim);
+      margin-bottom: 10px;
+    }
+
+    .kanji-main {
+      font-family: 'Noto Serif JP', serif;
+      font-weight: 900;
+      font-size: clamp(52px, 18vw, 96px);
+      color: var(--yellow);
+      text-shadow: 0 0 30px rgba(255,230,0,.5), 0 0 60px rgba(255,230,0,.2);
+      line-height: 1;
+      letter-spacing: 8px;
+      display: block;
+      animation: glowPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%,100%{ text-shadow: 0 0 30px rgba(255,230,0,.5), 0 0 60px rgba(255,230,0,.2); }
+      50%    { text-shadow: 0 0 50px rgba(255,230,0,.8), 0 0 100px rgba(255,230,0,.35); }
+    }
+
+    .katakana-line {
+      margin-top: 14px;
+      font-family: 'Noto Serif JP', serif;
+      font-size: clamp(20px, 6vw, 32px);
+      color: var(--magenta);
+      text-shadow: 0 0 14px var(--magenta);
+      letter-spacing: 4px;
+    }
+
+    .romaji-line {
+      margin-top: 8px;
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(12px, 3.5vw, 16px);
+      color: var(--cyan);
+      text-shadow: 0 0 10px var(--cyan);
+      letter-spacing: 4px;
+    }
+
+    /* meaning chips */
+    .meaning-row {
+      display: flex; flex-wrap: wrap;
+      gap: 8px; justify-content: center;
+      margin-top: 16px;
+    }
+    .meaning-chip {
+      padding: 4px 12px;
+      border: 1px solid rgba(0,255,136,.3);
+      border-radius: 2px;
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(0,255,136,.06);
+      letter-spacing: 1px;
+    }
+
+    /* vibe tag */
+    .vibe-tag {
+      margin-top: 12px;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--dim);
+    }
+    .vibe-tag span { color: var(--yellow); }
+
+    /* ── CYBER NAME row ── */
+    .cyber-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .cyber-label { font-size: 9px; letter-spacing: 3px; color: var(--dim); }
+    .cyber-name {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(13px, 4vw, 18px);
+      color: var(--magenta);
+      text-shadow: 0 0 10px var(--magenta);
+      letter-spacing: 3px;
+      font-weight: 700;
+    }
+
+    /* ── ACTION BUTTONS ── */
+    .action-row {
+      display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .action-btn {
+      flex: 1; min-width: 120px;
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-family: 'Orbitron', monospace;
+      font-size: 9px; letter-spacing: 2px; font-weight: 700;
+      cursor: pointer; border: 1px solid;
+      text-transform: uppercase;
+      transition: box-shadow .2s, background .2s, color .2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-copy {
+      border-color: var(--green);
+      color: var(--green); background: transparent;
+      text-shadow: 0 0 8px var(--green);
+    }
+    .btn-copy:hover { background: rgba(0,255,136,.1); box-shadow: 0 0 16px var(--green-g); }
+    .btn-copy.copied { border-color: var(--yellow); color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+
+    .btn-regen {
+      border-color: var(--yellow);
+      color: var(--yellow); background: transparent;
+      text-shadow: 0 0 8px var(--yellow);
+    }
+    .btn-regen:hover { background: rgba(255,230,0,.08); box-shadow: 0 0 16px var(--yel-g); }
+
+    /* ── INFO STRIP ── */
+    .info-strip {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-left: 2px solid var(--magenta);
+      background: rgba(255,0,153,.04);
+      font-size: 11px;
+      color: #443333;
+      line-height: 1.7;
+    }
+    .info-strip strong { color: var(--magenta); }
+
+    footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- AdSense Code Place -->
+
+<canvas id="rain"></canvas>
+
+<div class="page-wrap">
+
+  <div class="ad-slot ad-top">[ Advertisement ]</div>
+
+  <header>
+    <div class="hdr-eye">▸ SYSTEM ONLINE · TRANSLATION MODULE v2.077 ◂</div>
+    <h1>
+      <div class="h1-line1">CYBERPUNK</div>
+      <div class="h1-line2">NAME GENERATOR</div>
+    </h1>
+    <p class="hdr-sub">// KANJI + KATAKANA · ENGLISH → JAPANESE · FICTIONAL //</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-corner tl"></div>
+    <div class="panel-corner tr"></div>
+    <div class="panel-corner bl"></div>
+    <div class="panel-corner br"></div>
+
+    <div class="input-label">▸ ENTER YOUR NAME</div>
+    <div class="input-row">
+      <input class="name-input" id="nameInput" type="text" placeholder="e.g. Alex, Sam, Kai..." maxlength="20" autocomplete="off" spellcheck="false" />
+      <button class="gen-btn" id="genBtn" onclick="generate()"><span>GENERATE</span></button>
+    </div>
+
+    <div class="result-wrap" id="resultWrap">
+      <div class="divider" style="margin-top:22px">
+        <div class="divider-line"></div>
+        <div class="divider-txt">TRANSLATION OUTPUT</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="kanji-block">
+        <div class="kanji-label">KANJI NAME</div>
+        <span class="kanji-main" id="kanjiMain"></span>
+        <div class="katakana-line" id="katakanaLine"></div>
+        <div class="romaji-line" id="romajiLine"></div>
+        <div class="meaning-row" id="meaningRow"></div>
+        <div class="vibe-tag">VIBE: <span id="vibeTag"></span></div>
+      </div>
+
+      <div class="cyber-row">
+        <div class="cyber-label">CYBER ALIAS ·</div>
+        <div class="cyber-name" id="cyberName"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn btn-copy" id="copyBtn" onclick="copyName()">[ COPY NAME ]</button>
+        <button class="action-btn btn-regen" onclick="generate()">[ RE-GENERATE ]</button>
+      </div>
+
+      <div class="info-strip" id="infoStrip"></div>
+    </div>
+  </div>
+
+  <div class="ad-slot ad-bottom">[ Advertisement ]</div>
+
+  <footer>// FICTIONAL GENERATOR · FOR ENTERTAINMENT ONLY · NOT OFFICIAL JAPANESE TRANSLATION //</footer>
+
+</div>
+
+<script>
+// ── MATRIX RAIN ──────────────────────────────────────────────────────────────
+(function(){
+  const c = document.getElementById('rain');
+  const ctx = c.getContext('2d');
+  let cols, drops;
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF龍夢鋼炎雷霧闇光剣魂';
+
+  function resize(){
+    c.width  = window.innerWidth;
+    c.height = window.innerHeight;
+    cols  = Math.floor(c.width / 16);
+    drops = Array(cols).fill(1);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function draw(){
+    ctx.fillStyle = 'rgba(3,3,8,.06)';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#00ff88';
+    ctx.font = '13px Share Tech Mono, monospace';
+    drops.forEach((y, i) => {
+      const ch = chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(ch, i*16, y*16);
+      if (y*16 > c.height && Math.random() > .975) drops[i] = 0;
+      drops[i]++;
+    });
+  }
+  setInterval(draw, 55);
+})();
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const KANJI_POOL = [
+  { k:'龍', r:'Ryū',   m:'Dragon',    v:'Power' },
+  { k:'鋼', r:'Hagane',m:'Steel',     v:'Strength' },
+  { k:'炎', r:'Honō',  m:'Flame',     v:'Fury' },
+  { k:'雷', r:'Kaminari',m:'Thunder', v:'Speed' },
+  { k:'霧', r:'Kiri',  m:'Mist',      v:'Mystery' },
+  { k:'闇', r:'Yami',  m:'Darkness',  v:'Stealth' },
+  { k:'光', r:'Hikari',m:'Light',     v:'Hope' },
+  { k:'剣', r:'Ken',   m:'Sword',     v:'Edge' },
+  { k:'魂', r:'Tamashii',m:'Soul',    v:'Spirit' },
+  { k:'神', r:'Kami',  m:'God',       v:'Divine' },
+  { k:'影', r:'Kage',  m:'Shadow',    v:'Stealth' },
+  { k:'星', r:'Hoshi', m:'Star',      v:'Cosmic' },
+  { k:'夢', r:'Yume',  m:'Dream',     v:'Vision' },
+  { k:'鬼', r:'Oni',   m:'Demon',     v:'Chaos' },
+  { k:'嵐', r:'Arashi',m:'Storm',     v:'Rage' },
+  { k:'氷', r:'Kōri',  m:'Ice',       v:'Cold' },
+  { k:'核', r:'Kaku',  m:'Core/Nuclear',v:'Power' },
+  { k:'鉄', r:'Tetsu', m:'Iron',      v:'Endure' },
+  { k:'速', r:'Hayasa',m:'Speed',     v:'Fast' },
+  { k:'血', r:'Chi',   m:'Blood',     v:'Sacrifice' },
+  { k:'空', r:'Sora',  m:'Sky/Void',  v:'Freedom' },
+  { k:'刃', r:'Ha',    m:'Blade',     v:'Sharp' },
+  { k:'零', r:'Rei',   m:'Zero',      v:'Origin' },
+  { k:'銀', r:'Gin',   m:'Silver',    v:'Precision' },
+  { k:'亜', r:'A',     m:'Asia/Sub-',  v:'Cyber' },
+  { k:'歴', r:'Reki',  m:'History',   v:'Legacy' },
+  { k:'寿', r:'Ju',    m:'Longevity', v:'Endure' },
+  { k:'咲', r:'Saki',  m:'Bloom',     v:'Beauty' },
+  { k:'颯', r:'Satsu', m:'Swift Wind',v:'Speed' },
+  { k:'煌', r:'Kō',    m:'Glitter',   v:'Flash' },
+];
+
+const CYBER_PREFIXES = ['CYBER','NEO','GHOST','NULL','VOID','SURGE','GLITCH','ROGUE','DELTA','APEX','ZERO','NOVA','HYPER','ULTRA','XENO','MECH','NEON'];
+const CYBER_SUFFIXES = ['X','77','EX','ZERO','MK2','PRIME','ACE','REX','ONE','VII','EDGE','KILL','RUSH'];
+
+const VIBES = ['AGGRESSIVE','FUTURISTIC','MYSTERIOUS','LETHAL','SPECTRAL','DIVINE','CHAOTIC','COLD-BLOODED','ELECTRIC','PHANTOM'];
+
+// map English letters → katakana approximation
+const KATA_MAP = {
+  a:'ア',b:'ブ',c:'ク',d:'ド',e:'エ',f:'フ',g:'グ',h:'ハ',i:'イ',j:'ジ',
+  k:'ク',l:'ル',m:'ム',n:'ン',o:'オ',p:'プ',q:'ク',r:'ル',s:'ス',t:'ト',
+  u:'ウ',v:'ヴ',w:'ウ',x:'クス',y:'ヤ',z:'ズ',
+  al:'アル',ex:'エクス',sa:'サ',am:'アム',ka:'カ',ma:'マ',ri:'リ',ra:'ラ',
+  re:'レ',ke:'ケ',ro:'ロ',ko:'コ',na:'ナ',ni:'ニ',no:'ノ',ha:'ハ',ki:'キ',
+  ku:'ク',se:'セ',so:'ソ',ta:'タ',te:'テ',to:'ト',ne:'ネ',nu:'ヌ',mi:'ミ',
+  mu:'ム',me:'メ',mo:'モ',ya:'ヤ',yo:'ヨ',wa:'ワ',
+};
+
+function nameToKatakana(name){
+  const n = name.toLowerCase();
+  let result = '';
+  let i = 0;
+  while(i < n.length){
+    const two = n.slice(i, i+2);
+    if(KATA_MAP[two]){ result += KATA_MAP[two]; i+=2; }
+    else if(KATA_MAP[n[i]]){ result += KATA_MAP[n[i]]; i++; }
+    else { i++; }
+  }
+  return result || 'サイバー';
+}
+
+function pick(arr, n){
+  const a = [...arr]; const out = [];
+  for(let i=0;i<n;i++){
+    const idx = Math.floor(Math.random()*a.length);
+    out.push(a.splice(idx,1)[0]);
+  }
+  return out;
+}
+
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// ── GENERATE ─────────────────────────────────────────────────────────────────
+let lastResult = null;
+
+function generate(){
+  const raw = document.getElementById('nameInput').value.trim();
+  const name = raw || 'Cyber';
+
+  // pick 2-3 kanji
+  const count = Math.random() < .5 ? 2 : 3;
+  const chosen = pick(KANJI_POOL, count);
+
+  const kanji    = chosen.map(x=>x.k).join('');
+  const readings = chosen.map(x=>x.r).join('-');
+  const meanings = chosen.map(x=>x.m);
+  const vibe     = rand(VIBES);
+
+  // katakana of input name
+  const kata = nameToKatakana(name);
+  // cyber alias
+  const cyberAlias = `${rand(CYBER_PREFIXES)}・${name.toUpperCase().slice(0,6)}${rand(CYBER_SUFFIXES)}`;
+
+  lastResult = {
+    kanji, readings, meanings, vibe,
+    kata, cyberAlias, name
+  };
+
+  // render
+  document.getElementById('kanjiMain').textContent   = kanji;
+  document.getElementById('katakanaLine').textContent = kata;
+  document.getElementById('romajiLine').textContent   = `( ${readings} )`;
+
+  const mr = document.getElementById('meaningRow');
+  mr.innerHTML = meanings.map(m=>`<div class="meaning-chip">${m}</div>`).join('');
+
+  document.getElementById('vibeTag').textContent  = vibe;
+  document.getElementById('cyberName').textContent = cyberAlias;
+
+  document.getElementById('infoStrip').innerHTML =
+    `<strong>//</strong> <strong>${name.toUpperCase()}</strong> has been encoded into the system. ` +
+    `Your kanji designation <strong>${kanji}</strong> carries the energy of <strong>${meanings.join(', ')}</strong>. ` +
+    `The cyber alias <strong>${cyberAlias}</strong> is your street identity in the grid. Use it wisely.`;
+
+  const rw = document.getElementById('resultWrap');
+  rw.classList.remove('visible');
+  void rw.offsetWidth;
+  rw.classList.add('visible');
+
+  // reset copy btn
+  const cb = document.getElementById('copyBtn');
+  cb.textContent = '[ COPY NAME ]';
+  cb.classList.remove('copied');
+}
+
+function copyName(){
+  if(!lastResult) return;
+  const text = `${lastResult.kanji} (${lastResult.readings})\n${lastResult.kata}\n${lastResult.cyberAlias}\nMeaning: ${lastResult.meanings.join(', ')}`;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  const cb = document.getElementById('copyBtn');
+  cb.textContent = '[ COPIED! ]';
+  cb.classList.add('copied');
+  setTimeout(()=>{ cb.textContent='[ COPY NAME ]'; cb.classList.remove('copied'); }, 2000);
+}
+
+// Enter key
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') generate();
+});
+</script>
+
+</body>
+</html>
+<!-- AdSense Code Place -->
